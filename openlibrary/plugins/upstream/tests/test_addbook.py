@@ -129,6 +129,35 @@ class TestSaveBookHelper:
         monkeypatch.setattr(accounts, "get_current_user", mock_user)
         assert "genres" not in addbook.SaveBookHelper(None, None).process_work(web.storage({"title": "A"}))
 
+    @pytest.mark.parametrize(
+        ("posted", "expected"),
+        [
+            ("/tags/OL1T", [{"key": "/tags/OL1T"}]),
+            ("", None),
+        ],
+    )
+    def test_literary_form(self, monkeypatch, posted, expected):
+        monkeypatch.setattr(accounts, "get_current_user", mock_user)
+        monkeypatch.setattr(addbook, "get_tags_of_type", lambda fld: [web.storage(key="/tags/OL1T"), web.storage(key="/tags/OL2T")])
+        work = addbook.SaveBookHelper(None, None).process_work(web.storage({"literary_forms": posted}))
+        assert "literary_forms" in work
+        assert work.literary_forms == expected
+
+    def test_literary_form_outside_the_vocabulary_is_refused_unless_already_saved(self, monkeypatch):
+        monkeypatch.setattr(accounts, "get_current_user", mock_user)
+        monkeypatch.setattr(addbook, "get_tags_of_type", lambda fld: [web.storage(key="/tags/OL1T")])
+        saved = web.storage(key="/works/OL1W", literary_forms=[{"key": "/tags/OL5T"}])
+        helper = addbook.SaveBookHelper(saved, None)
+        # A tag that is no longer in the vocabulary stays until someone removes it.
+        assert helper.process_work(web.storage({"literary_forms": "/tags/OL5T"})).literary_forms == [{"key": "/tags/OL5T"}]
+        for stray in ("/tags/OL9T", "/people/foo", "fiction"):
+            with pytest.raises(addbook.ValidationException):
+                helper.process_work(web.storage({"literary_forms": stray}))
+
+    def test_literary_form_not_posted_is_left_alone(self, monkeypatch):
+        monkeypatch.setattr(accounts, "get_current_user", mock_user)
+        assert "literary_forms" not in addbook.SaveBookHelper(None, None).process_work(web.storage({"title": "A"}))
+
     @pytest.mark.parametrize(("saved_ocaid", "copied"), [(None, True), ("homesteaders0000jose", False)])
     def test_adding_an_ocaid_copies_the_scan_cover(self, monkeypatch, saved_ocaid, copied):
         admin = mock_user()
