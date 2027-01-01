@@ -18,7 +18,7 @@ from infogami.utils.view import add_flash_message, safeint
 from openlibrary import accounts
 from openlibrary.contribute import pitch
 from openlibrary.core.helpers import uniq
-from openlibrary.core.tags import GENRES, get_tags_of_type, work_tag_keys
+from openlibrary.core.tags import GENRES, LITERARY_FORMS, get_tags_of_type, work_tag_keys
 from openlibrary.i18n import gettext as _
 from openlibrary.plugins.recaptcha import recaptcha
 from openlibrary.plugins.upstream import spamcheck, utils
@@ -816,7 +816,15 @@ class SaveBookHelper:
         work.subject_people = list(read_subject(work.get("subject_people", "")))
         # The form posts the chosen tag's key; "" clears it (trim_doc makes that None, which the save drops).
         if "literary_forms" in work:
-            work.literary_forms = [{"key": work.literary_forms}] if work.literary_forms else None
+            key = work.literary_forms
+            if not key:
+                work.literary_forms = None
+            else:
+                # Only the vocabulary's literary forms, or one the work already had (a retired tag stays until someone removes it).
+                allowed = {t.key for t in get_tags_of_type(LITERARY_FORMS)} | set(work_tag_keys(self.work, LITERARY_FORMS) if self.work else [])
+                if key not in allowed:
+                    raise ValidationException(_("Choose a literary form from the list."))
+                work.literary_forms = [{"key": key}]
         # The chips post one key each, plus an empty value so picking none clears the field.
         if "genres" in work:
             keys = [k for k in uniq(work.genres) if k]
