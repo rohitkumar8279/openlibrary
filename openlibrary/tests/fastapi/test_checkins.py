@@ -87,6 +87,23 @@ def test_update_checkin_missing_or_owned_by_another_user(fastapi_client: TestCli
     event_methods.update_event.assert_not_awaited()
 
 
+def test_update_checkin_through_another_work_is_refused(fastapi_client: TestClient, mock_authenticated_user: AuthenticatedUser, event_methods):
+    # The event is the caller's own, but it belongs to work 1 and the URL names work 2.
+    event_methods.select_by_id.return_value = _check_in_event("testuser")
+    payload = {
+        "event_type": BookshelfEvent.UPDATE,
+        "year": 2026,
+        "month": 5,
+        "day": 10,
+        "event_id": 123,
+    }
+    response = fastapi_client.post("/works/OL2W/check-ins", json=payload)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+    event_methods.update_event.assert_not_awaited()
+
+
 def test_delete_checkin_success(fastapi_client: TestClient, mock_authenticated_user: AuthenticatedUser, event_methods):
     event_methods.select_by_id.return_value = _check_in_event("testuser")
     response = fastapi_client.delete("/check-ins/123")
