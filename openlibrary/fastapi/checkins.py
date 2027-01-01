@@ -74,7 +74,8 @@ async def create_or_update_patron_check_in(
 ) -> CheckInResponse:
     """Create or update a check-in event.
 
-    If event_id is provided, updates existing event. Otherwise creates a new one.
+    If event_id is provided, updates that event, which must belong to the caller and to the work
+    in the URL. Otherwise creates a new one for that work.
     """
     edition_id = None
     if data.edition_key:
@@ -96,6 +97,14 @@ async def create_or_update_patron_check_in(
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Forbidden",
+            )
+
+        if event.work_id != work_id:
+            # The caller owns this event, but it belongs to another work: there is no check-in
+            # with this id on the work the URL names, so it is not found here.
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Event not found",
             )
 
         await BookshelvesEvents.update_event(data.event_id, event_date=date_str, edition_id=edition_id)
