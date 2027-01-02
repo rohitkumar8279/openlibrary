@@ -134,3 +134,21 @@ def test_all_jinja_templates_compile(subtests):
             # but doesn't require the file to be under the loader's search
             # path, which lets us cover both ``templates/`` and ``macros/``.
             env.parse(path.read_text(encoding="utf-8"))
+
+
+def test_edition_series_keeps_values_after_the_first():
+    """A multi-value edition series list has to survive an edit (#6370).
+
+    The visible field edits series[0] only, so every later value must be
+    submitted as a hidden input; otherwise saving the form replaces the whole
+    list with that one value. This mirrors how other_titles keeps its extras.
+    """
+    template = Path("openlibrary/templates/books/edit/edition.html").read_text(encoding="utf-8")
+
+    assert 'name="edition--series--0"' in template, "missing the editable series field"
+    assert "$if book.series and len(book.series) > 1:" in template, (
+        "extra series values are not rendered, so saving the form drops them"
+    )
+    assert 'name="edition--series--$i"' in template, (
+        "extra series values are not submitted with the form"
+    )
