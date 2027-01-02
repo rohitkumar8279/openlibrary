@@ -159,6 +159,11 @@ $def render_work_field(i, work):
                     </div>
                     <div class="input">
                         <input type="text" name="edition--series--0" id="edition-series" value="$(book.series and book.series[0] or '')"/>
+                        $# Keep the rest of a multi-value series list so saving the form does not drop it (#6370).
+                        $if book.series and len(book.series) > 1:
+                            $for i, s in enumerate(book.series):
+                                $if i > 0:
+                                    <input type="hidden" name="edition--series--$i" value="$s"/>
                     </div>
                 </div>
         </fieldset>
