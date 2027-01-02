@@ -143,7 +143,7 @@ def _form0_selected_beyond_one(catalog: Catalog) -> bool:
     try:
         rule = gettext.c2py(catalog.plural_expr)
         return any(rule(n) == 0 for n in range(1000) if n != 1)
-    except ValueError, ArithmeticError:
+    except (ValueError, ArithmeticError):
         # A rule gettext cannot evaluate: keep the singular-only check.
         return False
 
